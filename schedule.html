@@ -205,14 +205,23 @@
     { v: '1-9', label: '1–9', start: '13:00', end: '21:00' },
     { v: '2-9', label: '2–9', start: '14:00', end: '21:00' },
     { v: '4-9', label: '4–9', start: '16:00', end: '21:00' },
+    // Kitchen shifts run to close: cleaning starts at 9 and can run to 10 or midnight (owner, Dec 2 2026); hours are counted to 9.
+    { v: '11-c', label: '11–close', start: '11:00', end: '21:00', close: true },
+    { v: '12-c', label: '12–close', start: '12:00', end: '21:00', close: true },
+    { v: '1-c', label: '1–close', start: '13:00', end: '21:00', close: true },
+    { v: '2-c', label: '2–close', start: '14:00', end: '21:00', close: true },
+    { v: '4-c', label: '4–close', start: '16:00', end: '21:00', close: true },
     { v: 'other', label: 'Other…' }
   ];
-  var TAB_SHIFTS = { foh: ['', 'off', '9-2', '10-2', '4-9', 'other'], kitchen: ['', 'off', '8-1', '9-2', '11-9', '12-9', '1-9', '2-9', '4-9', 'other'] };
+  var TAB_SHIFTS = { foh: ['', 'off', '9-2', '10-2', '4-9', 'other'], kitchen: ['', 'off', '8-1', '9-2', '11-c', '12-c', '1-c', '2-c', '4-c', 'other'] };
+  // Kitchen weeks saved before Dec 2 2026 used the 9 PM shifts; they read as the close shifts.
+  var KITCHEN_OLD = { '11-9': '11-c', '12-9': '12-c', '1-9': '1-c', '2-9': '2-c', '4-9': '4-c' };
   // Job names: kitchen as in Toast payroll (owner, Nov 23 2026), plus Train.
   var JOBS = { foh: ['Serve', 'Bar', 'Host', 'Bus', 'Train'], kitchen: ['Sous Chef', 'Cook', 'Pantry Prep', 'Dishwasher', 'Train'] };
   function tabShifts() { return SHIFTS.filter(function (x) { return TAB_SHIFTS[S.tab].indexOf(x.v) >= 0; }); }
   // An "Other" entry whose times match one of this tab's ready-made shifts is shown as that shift.
   function tidyCell(c) {
+    if (c && S.tab === 'kitchen' && KITCHEN_OLD[c.shift]) c.shift = KITCHEN_OLD[c.shift];
     if (c && c.shift === 'other' && c.start && c.end) {
       var hit = tabShifts().filter(function (x) { return x.start === c.start && x.end === c.end; })[0];
       if (hit) { c.shift = hit.v; delete c.start; delete c.end; }
@@ -252,7 +261,7 @@
   function times(c) {
     if (!c || !c.shift || c.shift === 'off') return null;
     if (c.shift === 'other') return c.start && c.end ? { start: c.start, end: c.end } : null;
-    var d = shiftDef(c.shift); return d.start ? { start: d.start, end: d.end } : null;
+    var d = shiftDef(c.shift); return d.start ? { start: d.start, end: d.end, close: !!d.close } : null;
   }
   function mins(t) { var p = t.split(':'); return +p[0] * 60 + +p[1]; }
   function hoursOf(c) { var t = times(c); if (!t) return 0; var m = mins(t.end) - mins(t.start); if (m < 0) m += 1440; return m / 60; }
@@ -260,7 +269,7 @@
     if (!c || !c.shift) return '';
     if (c.shift === 'off') return 'Off';
     var t = times(c); if (!t) return c.shift === 'other' ? '?' : '';
-    return fmt12(t.start).replace(/am|pm/, '') + '–' + fmt12(t.end) + (c.job ? ' ' + c.job : '');
+    return fmt12(t.start).replace(/am|pm/, '') + '–' + (t.close ? 'close' : fmt12(t.end)) + (c.job ? ' ' + c.job : '');
   }
   function api(method, url, body) {
     return fetch(url, { method: method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined, credentials: 'same-origin', cache: 'no-store' })
@@ -550,7 +559,7 @@
     var ds = days(), out = ['Luca Bistro · ' + TAB_LABEL[S.tab] + ' · ' + weekTitle(), ''];
     S.data.rows.filter(function (r) { return r.name.trim(); }).forEach(function (r) {
       var lines = [];
-      ds.forEach(function (d, i) { if (dayClosed(d)) return; var c = r.cells[i], tm = times(c); if (tm) lines.push('  ' + dayName(d) + '  ' + fmt12(tm.start) + '-' + fmt12(tm.end) + (c.job ? '  ' + c.job : '')); });
+      ds.forEach(function (d, i) { if (dayClosed(d)) return; var c = r.cells[i], tm = times(c); if (tm) lines.push('  ' + dayName(d) + '  ' + fmt12(tm.start) + '-' + (tm.close ? 'close' : fmt12(tm.end)) + (c.job ? '  ' + c.job : '')); });
       if (lines.length) { out.push(r.name); out.push.apply(out, lines); out.push(''); }
     });
     var closed = ds.filter(dayClosed).map(dayName); if (closed.length) out.push('Closed: ' + closed.join(', '));
