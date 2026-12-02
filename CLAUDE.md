@@ -4,7 +4,7 @@ This file covers repo mechanics only.
 Project context lives one level up, outside this repo: `../AGENTS.md` is the operating guide (site map, email routing, the event and closure retirement checklists, the deploy flow), `../PROJECT.md` the status and decisions, `../CLAUDE.md` the project rules, `../TODO.md` the open items.
 
 Marketing site for Luca Bistro, French bistro in Mt. Adams, Cincinnati (Chef Frédéric Maniet).
-One self-contained `index.html` (inline style/script, no framework, no build, CRLF line endings); assets in `photos/`, favicons, `sitemap.xml`, `robots.txt`. Priorities: fast load, Provençal design.
+One self-contained `index.html` (inline style/script, no framework, no build, CRLF line endings); assets in `photos/` and `flyers/`, favicons, `sitemap.xml`, `robots.txt`; plus the private staff schedule (`schedule.html` and the Vercel functions in `api/`, whose only dependency is `postgres` in `package.json`, installed by Vercel with no build step). Priorities: fast load, Provençal design.
 Repo `C:\dev\Projects\Code-Home\luca\website\site` · GitHub `rdury/luca-bistro` · Vercel auto-deploy · lucabistro.com · `master` = production, `preview` = staging.
 
 ## Rules (owned by ../CLAUDE.md + the luca-deploy skill)
@@ -17,7 +17,7 @@ Only these two branches remain; the deleted `LucaBistro-v2` and `option-2` are p
 
 ## Build and preview
 No build step. Local preview: `node serve.js` -> localhost:3000 (never `file://`).
-`.vercelignore` keeps `serve.js`, `*.md`, `.env.example`, `.claude/`, `.Codex/` and `*.bak` off the live site, so md-only commits do not change the deployed site. `vercel.json` = exact-match 301 redirects to section anchors. `.gitignore` keeps `graphify-out/` out; the website graph is built from `..\`, never inside this repo.
+`.vercelignore` keeps `serve.js`, `*.md`, `.env.example`, `.claude/`, `.Codex/` and `*.bak` off the live site, so md-only commits do not change the deployed site. `vercel.json` = permanent (308) redirects to section anchors: exact paths plus `/(.*)` wildcards for old WordPress sub-paths (Vercel's `:path*` misses a trailing slash). `.gitignore` keeps `graphify-out/` out; the website graph is built from `..\`, never inside this repo.
 
 ## Reference
 Tokens: blue `#1C4B70` · yellow `#F8C325` · red `#9E1B32` · cream `#E4DAC2` · `--gold #806240` / `--gold-light #c2a882` · fonts Cormorant Garamond + Jost.
